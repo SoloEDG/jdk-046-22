@@ -1,1 +1,28 @@
-{"name":"jdk-046","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite","typecheck":"tsc --noEmit","build":"tsc --noEmit && vite build","preview":"vite preview"},"dependencies":{"lucide-react":"^0.468.0","react":"^19.0.0","react-dom":"^19.0.0"},"devDependencies":{"@types/react":"^19.0.0","@types/react-dom":"^19.0.0","typescript":"~5.8.3","vite":"^6.1.0"}}
+{
+  "name": "jdk-046",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "verify:pressure": "mkdir -p node_modules/.cache && esbuild scripts/verify-pressure.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/verify-pressure.mjs && node node_modules/.cache/verify-pressure.mjs",
+    "verify:ui": "esbuild scripts/ssr-smoke.tsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=node_modules/.cache/ssr-smoke.cjs && node node_modules/.cache/ssr-smoke.cjs",
+    "verify:dom": "esbuild scripts/dom-smoke.tsx --bundle --platform=node --format=cjs --jsx=automatic --external:jsdom --outfile=node_modules/.cache/dom-smoke.cjs && node node_modules/.cache/dom-smoke.cjs",
+    "test": "npm run verify:pressure && npm run verify:ui && npm run verify:dom"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "jsdom": "^25.0.1",
+    "typescript": "~5.8.3",
+    "vite": "^6.1.0"
+  }
+}

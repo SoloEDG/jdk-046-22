@@ -25,7 +25,10 @@ export function CargoPanel({ ids, order, locked, onToggle }: Props) {
             aria-pressed={loaded} disabled={locked || (!loaded && mass + item.mass > HOLD_LIMIT)}
             onClick={() => onToggle(item.id)}>
             <span className={'cargo-icon ' + item.color}><Box size={15} /></span>
-            <span className="cargo-name">{item.name}{required && <small>任务货</small>}</span>
+            <span className="cargo-name">{item.name}
+              {required && <small>任务货</small>}
+              {item.pressure && <small className="pressure-tag">需舱压 {item.pressure.target.toFixed(1)} bar</small>}
+            </span>
             <span className="numeric">{item.mass.toFixed(1)} t</span>
             {loaded ? <Check size={14} /> : <Plus size={14} />}
           </button>;

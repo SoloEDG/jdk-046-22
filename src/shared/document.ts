@@ -1,4 +1,5 @@
 import type { Vec } from './geometry';
+import type { GasRun, GasSnapshot, PressureChoice, ShipGas } from './pressure';
 
 export type PortId = 'dawn' | 'jade' | 'ember';
 
@@ -21,6 +22,8 @@ export interface FlightPlan {
   coast: number;
   correction: Vec;
   guidedBrake: boolean;
+  /** 到港后的舱压调配方案（共罐均压 / 独立等压 + 调配顺序） */
+  pressure: PressureChoice;
 }
 
 export interface Burn {
@@ -35,15 +38,17 @@ export interface FlightFrame {
   velocity: Vec;
   fuel: number;
   mass: number;
+  /** 到港调压阶段的气账快照 */
+  gas?: GasSnapshot;
 }
 
 export interface FlightEvent {
   time: number;
-  kind: 'launch' | 'burn' | 'dock' | 'miss';
+  kind: 'launch' | 'burn' | 'dock' | 'miss' | 'gas';
   label: string;
 }
 
-export type FlightResult = 'delivered' | 'late' | 'missed' | 'outOfFuel' | 'incomplete';
+export type FlightResult = 'delivered' | 'late' | 'missed' | 'outOfFuel' | 'incomplete' | 'pressure';
 
 export interface Voyage {
   id: number;
@@ -53,9 +58,13 @@ export interface Voyage {
   events: readonly FlightEvent[];
   result: FlightResult;
   reward: number;
+  /** 到港舱压调配的逐段气账（仅含压力样箱的航程） */
+  gas?: GasRun;
 }
 
 export interface Ship {
   port: PortId;
   fuel: number;
+  /** 储气罐与外舱剩余气量（u），泄放/转移后的余气计入下一次机动载荷 */
+  gas?: ShipGas;
 }

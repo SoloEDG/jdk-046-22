@@ -5,6 +5,7 @@ import { formatTime } from '../../../shared/time';
 import { sampleVoyage } from '../lib/sample';
 import { startTime, endTime } from '../model/playback';
 import { FlightEvents } from './FlightEvents';
+import { GasSegmentList } from '../../pressure/ui/GasSegmentList';
 
 interface Props {
   voyage: Voyage | null;
@@ -33,6 +34,7 @@ export function ReplayPanel({ voyage, cursor, playing, locked, onSeek, onPlay }:
         <input disabled={locked} type="range" min={startTime(voyage)} max={endTime(voyage)} step="any" value={time}
           aria-label="回放进度" onChange={event => onSeek(event.currentTarget.valueAsNumber)} />
         <div className="replay-stats"><span>燃料 <strong>{round(sample.fuel)} u</strong></span><span>船重 <strong>{round(sample.mass)} t</strong></span></div>
+        {voyage.gas && <GasSegmentList run={voyage.gas} time={time} onSeek={onSeek} />}
         <fieldset disabled={locked}><FlightEvents events={voyage.events} time={time} onSeek={onSeek} /></fieldset>
       </> : <p className="empty">完成首趟航程后可回看航迹与点火记录。</p>}
     </div>

@@ -3,7 +3,9 @@ import type { Contract, FlightPlan, Voyage } from '../shared/document';
 import { shipMass } from '../features/cargo';
 import { choosePlan, simulateVoyage } from '../features/maneuvers';
 import { endTime, playbackTime, startTime } from '../features/replay';
-import { bookOrder, changeCargo, dockAndSettle, initialSession, refuel } from './operations';
+import { buildGasRun, onboardGasUnits, GAS_TONNE_PER_UNIT, PRESSURE_BOXES } from '../features/pressure';
+import { port } from '../features/orbits';
+import { bookOrder, changeCargo, dockAndSettle, initialSession, loadCanonicalTrap, refuel } from './operations';
 
 export function useFreight() {
   const [session, setSession] = useState(initialSession);
@@ -11,10 +13,14 @@ export function useFreight() {
   const [clock, setClock] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const mass = shipMass(session.cargoIds);
+  const mass = shipMass(
+    session.cargoIds,
+    onboardGasUnits(session.cargoIds, session.ship.gas) * GAS_TONNE_PER_UNIT,
+  );
   const forecast = useMemo(() => session.order ? simulateVoyage({
     id: session.voyages + 1, order: session.order, plan: session.plan,
     cargoIds: session.cargoIds, time: session.time, fuel: session.ship.fuel,
+    shipGas: session.ship.gas,
   }) : null, [session]);
 
   useEffect(() => {
@@ -70,8 +76,21 @@ export function useFreight() {
     cancel: () => edit(current => ({ ...current, order: null })),
     cargo: (id: string) => edit(current => changeCargo(current, id)),
     plan: (plan: FlightPlan) => edit(current => ({ ...current, plan })),
-    suggest: () => edit(current => current.order
-      ? { ...current, plan: choosePlan(current.order, current.time, shipMass(current.cargoIds)) } : current),
+    suggest: () => edit(current => {
+      if (!current.order) return current;
+      const choice = current.plan.pressure;
+      const withPressure = current.order.cargoIds.some(id => Boolean(PRESSURE_BOXES[id]));
+      const dwell = withPressure
+        ? buildGasRun({
+          cargoIds: current.order.cargoIds, choice,
+          portPressure: port(current.order.target).airPressure, shipGas: current.ship.gas,
+        }).dwell
+        : 0;
+      const gasMassT = onboardGasUnits(current.cargoIds, current.ship.gas) * GAS_TONNE_PER_UNIT;
+      const recommended = choosePlan(current.order, current.time, shipMass(current.cargoIds, gasMassT), dwell);
+      return { ...current, plan: { ...recommended, pressure: choice } };
+    }),
+    loadTrap: () => edit(loadCanonicalTrap),
     fuel: () => edit(refuel),
     reset: () => edit(() => initialSession),
     launch: () => {
